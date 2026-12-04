@@ -1,24 +1,21 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
-#     "fastapi",
+#     "fastapi>=0.143.0",
 #     "opentelemetry-sdk",
-#     "opentelemetry-instrumentation-fastapi",
 #     "uvicorn",
 # ]
 # ///
 from fastapi import FastAPI
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import (
     BatchSpanProcessor,
     ConsoleSpanExporter,
 )
-from opentelemetry.trace import get_tracer_provider, set_tracer_provider
 from pydantic import BaseModel
 
-set_tracer_provider(TracerProvider())
-get_tracer_provider().add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
+tracer_provider = TracerProvider()
+tracer_provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
 
 
 class Item(BaseModel):
@@ -26,7 +23,7 @@ class Item(BaseModel):
     price: float
 
 
-app = FastAPI()
+app = FastAPI(telemetry={"tracer_provider": tracer_provider})
 
 
 @app.get("/")
@@ -38,8 +35,6 @@ async def hello():
 async def create_item(item: Item):
     return item
 
-
-FastAPIInstrumentor.instrument_app(app)
 
 if __name__ == "__main__":
     import uvicorn
