@@ -2,20 +2,18 @@
 # requires-python = ">=3.12"
 # dependencies = [
 #     "fastapi>=0.143.0",
-#     "opentelemetry-sdk",
+#     "opentelemetry-exporter-otlp-proto-http",
 #     "uvicorn",
 # ]
 # ///
+import os
+
 from fastapi import FastAPI
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import (
-    BatchSpanProcessor,
-    ConsoleSpanExporter,
-)
 from pydantic import BaseModel
 
-tracer_provider = TracerProvider()
-tracer_provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
+os.environ.setdefault("FASTAPI_OTEL_AUTO_CONFIGURE", "true")
+os.environ.setdefault("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
+os.environ.setdefault("OTEL_SERVICE_NAME", "fastapi-playground")
 
 
 class Item(BaseModel):
@@ -23,7 +21,7 @@ class Item(BaseModel):
     price: float
 
 
-app = FastAPI(telemetry={"tracer_provider": tracer_provider})
+app = FastAPI()
 
 
 @app.get("/")
